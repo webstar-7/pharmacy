@@ -286,6 +286,9 @@ img,svg,canvas,video{max-width:100%}
 </div>
 <div id="modal-root"></div>
 <div id="toast-root" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script>window.NT_CLOUD={"app": "pharmacy", "product": "Pharmacy Manager", "buyUrl": "https://nyansatek.systems/product-pharmacy.html", "price": {"standard": 500, "yearly": 5000}};</script>
+<script src="cloud.js"></script>
 <script>
 (function(){
 'use strict';
@@ -341,7 +344,7 @@ K.icon=n=>'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="'+(I
 
 /* ================= storage ================= */
 const KEY=()=>'nyansatek_sample_'+C.id;
-function save(){try{localStorage.setItem(KEY(),JSON.stringify(S));}catch(e){}}
+function save(){if(window.NTC&&NTC.on()){NTC.changed();return;}try{localStorage.setItem(KEY(),JSON.stringify(S));}catch(e){}}
 function load(){
   let d=null;try{d=JSON.parse(localStorage.getItem(KEY()));}catch(e){}
   if(d&&d.v===C.version){S=d;}else{reseed();}
@@ -356,7 +359,7 @@ function reseed(){
 Object.defineProperty(K,'S',{get:()=>S});
 K.save=save;
 K.T=n=>{if(!S.t[n])S.t[n]=[];return S.t[n];};
-K.uid=p=>(p||'x')+(++S.seq);
+K.uid=p=>(p||'x')+(window.NTC&&NTC.on()?NTC.rid():(++S.seq));
 K.get=(n,id)=>K.T(n).find(r=>r.id===id);
 K.add=(n,row)=>{row.id=row.id||K.uid(n[0]);K.T(n).push(row);save();return row;};
 K.upd=(n,id,patch)=>{const r=K.get(n,id);if(r)Object.assign(r,patch);save();return r;};
@@ -372,7 +375,7 @@ K.log=text=>{const a=K.T('activity');a.unshift({id:K.uid('a'),at:new Date().toIS
 
 /* ================= SMS queue ================= */
 const segs=m=>Math.max(1,Math.ceil(String(m).length/160));
-K.sms=(to,msg,kind,name)=>{
+K.sms=(to,msg,kind,name)=>{if(window.NTC&&NTC.on())return NTC.sms(to,msg,kind,name);
   if(!to)return false;
   K.T('sms').unshift({id:K.uid('m'),to:String(to),name:name||'',msg,kind:kind||'General',status:'queued',at:new Date().toISOString(),credits:segs(msg)});
   save();chromeTop();
@@ -693,7 +696,7 @@ function renderSms(el){
 }
 
 /* ================= settings ================= */
-function renderSettings(el){
+function renderSettings(el){if(window.NTC&&NTC.on()){NTC.settings(el);return;}
   const st=S.settings;
   el.innerHTML='<div class="grid2"><div class="stack"><div class="card"><h3>Organisation</h3><div class="fgrid">'+
    '<label class="fld full"><span>Name shown on receipts and screens</span><input id="s_org" value="'+esc(st.org)+'"></label>'+
@@ -718,8 +721,10 @@ function renderSettings(el){
 }
 
 /* ================= shell ================= */
+function allowed(n){return !n.roles||!user||n.roles.includes(user.role);}
+function allNavDefs(){return [{id:'dashboard',label:'Overview',icon:'home'}].concat(C.nav,[{id:'sms',label:'Messages',icon:'msg'},{id:'settings',label:'Settings',icon:'gear'}]);}
 function navItems(){
-  return [{id:'dashboard',label:'Overview',icon:'home'}].concat(C.nav,[{gap:1},{id:'sms',label:'Messages',icon:'msg'},{id:'settings',label:'Settings',icon:'gear'}]);
+  return [{id:'dashboard',label:'Overview',icon:'home'}].concat(C.nav,[{gap:1},{id:'sms',label:'Messages',icon:'msg'},{id:'settings',label:'Settings',icon:'gear'}]).filter(n=>!(window.NTC&&NTC.on()&&n.id==='sms')).filter(allowed);
 }
 function titleOf(id){const n=navItems().find(x=>x.id===id);return n?n.label:'';}
 function chromeSide(){
@@ -727,16 +732,18 @@ function chromeSide(){
   s.innerHTML='<div class="brand"><div class="mono">'+esc(initials(S.settings.org))+'</div><div><b>'+esc(S.settings.org)+'</b><small>'+esc(C.product)+'</small><span class="nt-by"><svg class="nt-logo" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="#D9A833" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round"><path d="M32 32C32 21 24 15 18 20C12 25 15 34 24 34C29 34 32 31 32 32C32 40 40 47 46 43"/><path d="M32 32C32 21 40 15 46 20C52 25 49 34 40 34C36.4 34 33.6 32.6 32.4 30.8M30.2 33.6C27 39 20 45 18 43"/></g></svg><span>by <b>NYANSATEK</b></span></span></div></div><nav class="nav" aria-label="Main">'+
    navItems().map(n=>n.gap?'<div class="gap"></div>':'<button type="button" data-nav="'+n.id+'" class="'+(n.id===cur?'on':'')+'">'+K.icon(n.icon)+'<span>'+esc(n.label)+'</span></button>').join('')+'</nav>'+
    '<div class="foot"><div><b>'+esc(user?user.name:'')+'</b><span>'+esc(user?user.role:'')+'</span></div><button type="button" data-act="logout">Sign out</button></div>';
-  s.onclick=e=>{const b=e.target.closest('[data-nav]');if(b){go(b.dataset.nav);return;}if(e.target.closest('[data-act="logout"]')){sessionStorage.removeItem(KEY()+'_u');user=null;showLogin();}};
+  s.onclick=e=>{const b=e.target.closest('[data-nav]');if(b){go(b.dataset.nav);return;}if(e.target.closest('[data-act="logout"]')){if(window.NTC&&NTC.on()){NTC.signOut();return;}sessionStorage.removeItem(KEY()+'_u');user=null;showLogin();}};
 }
 function chromeTop(){
   const t=document.getElementById('top');if(!t)return;
   const q=K.T('sms').filter(m=>m.status==='queued').length;
   t.innerHTML='<h1>'+esc(titleOf(cur))+'</h1><div class="r"><button type="button" class="net'+(S.online?' on':'')+'" data-act="net" title="Demo switch \u2014 simulates the internet connection"><span class="dot"></span>'+(S.online?'Online \u2014 sending SMS':'Working offline')+'</button><span class="chip">SMS credits <b>'+S.sms.balance+'</b>'+(q?'<i>'+q+' waiting</i>':'')+'</span></div>';
   t.onclick=e=>{if(e.target.closest('[data-act="net"]'))setOnline(!S.online);};
+  if(window.NTC&&NTC.on())NTC.top(t);
 }
 function chromeAll(){chromeSide();chromeTop();}
 function go(id){
+  const nd=allNavDefs().find(n=>n.id===id);if(nd&&!allowed(nd))id='dashboard';
   cur=id;chromeAll();
   const el=document.getElementById('view');
   el.onclick=el.onchange=el.oninput=null;
@@ -764,6 +771,7 @@ K.start=cfg=>{
   r.setProperty('--accent-soft',hex2rgba(C.accent,.18));r.setProperty('--ink-soft',hex2rgba(C.ink,.1));
   document.title=C.name+' \u2014 '+C.product;
   const st=document.createElement('style');st.textContent=RCPT_CSS;document.head.appendChild(st);
+  if(window.NTC&&NTC.boot({C,K,getS:()=>S,setS:v=>{S=v;},setUser:u=>{user=u;},enter,go,cur:()=>cur,chromeAll,navDefs:allNavDefs}))return;
   load();
   let u=null;try{u=JSON.parse(sessionStorage.getItem(KEY()+'_u'));}catch(e){}
   if(u){user=u;enter();}else showLogin();
@@ -778,7 +786,29 @@ const stockBadge=d=>d.stock<=0?badge('Out of stock','bad'):d.stock<=d.reorder?ba
 const receipt=s=>({title:'Dispensing receipt',meta:[['Receipt',s.ref],['Date',fmtDate(s.date)+' '+s.time],['Dispenser',s.cashier||'\u2014']].concat(s.patient?[['Patient',s.patient]]:[]).concat(s.rx?[['Rx no.',s.rx]]:[]),
   items:s.items.map(i=>({n:i.name,q:i.qty,p:money(i.price),t:money(i.qty*i.price)})),totals:[['Total',money(s.total),1],[s.method,money(s.tendered)]].concat(s.method==='Cash'?[['Change',money(s.change)]]:[]),foot:'Get well soon'});
 
+// A medicine's stock is the sum of its batches that are still in date. The till sells the batch that expires first.
+// d.batch / d.expiry show the next batch to sell; expired units stay apart until they are written off.
+const batchesOf=d=>{if(!Array.isArray(d.batches))d.batches=[{batch:d.batch||'',expiry:d.expiry||today(),qty:Math.max(0,Number(d.stock)||0)}];return d.batches;};
+const expiredQty=d=>sum(batchesOf(d).filter(b=>b.qty>0&&b.expiry<today()),b=>b.qty);
+const syncDrug=d=>{const bs=batchesOf(d).filter(b=>b.qty>0).sort((a,b)=>a.expiry.localeCompare(b.expiry));const ok=bs.filter(b=>b.expiry>=today());
+  const stock=sum(ok,b=>b.qty),next=ok[0]||bs[0];let ch=false;
+  if(d.stock!==stock){d.stock=stock;ch=true;}if(next&&(d.batch!==next.batch||d.expiry!==next.expiry)){d.batch=next.batch;d.expiry=next.expiry;ch=true;}
+  const keep=d.batches.filter(b=>b.qty>0);if(keep.length&&keep.length!==d.batches.length){d.batches=keep;ch=true;}return ch;};
+const syncAll=()=>{let ch=false;T('drugs').forEach(d=>{if(syncDrug(d))ch=true;});if(ch)K.save();};
+// take sold units from the batches that expire first
+const takeFEFO=(d,qty)=>{batchesOf(d).filter(b=>b.qty>0&&b.expiry>=today()).sort((a,b)=>a.expiry.localeCompare(b.expiry)).forEach(b=>{const n=Math.min(b.qty,qty);b.qty-=n;qty-=n;});};
+const receiveStock=(d,after)=>K.formModal({title:'Receive stock \u2014 '+d.name,saveLabel:'Add to stock',
+  fields:[{k:'qty',l:'Quantity received',t:'number',min:1,req:1},{k:'batch',l:'Batch number',req:1},{k:'expiry',l:'Expiry date',t:'date',req:1},
+   {k:'cost',l:'Cost price per unit (GH\u20B5)',t:'number',step:'0.01'},{k:'supplier',l:'Supplier',t:'select',opts:()=>T('suppliers').map(s=>s.name),def:d.supplier}],
+  onSave:v=>{if(!(v.qty>0)){K.toast('Enter the quantity','bad');return false;}if(v.expiry<=today()){K.toast('That batch has already expired','bad');return false;}
+   const ex=batchesOf(d).find(b=>b.batch===v.batch&&b.expiry===v.expiry);if(ex)ex.qty+=v.qty;else d.batches.push({batch:v.batch,expiry:v.expiry,qty:v.qty});
+   if(v.supplier)d.supplier=v.supplier;syncDrug(d);
+   add('receipts',{date:today(),drugId:d.id,name:d.name,qty:v.qty,batch:v.batch,expiry:v.expiry,cost:v.cost||0,supplier:v.supplier||'',by:(K.user()||{}).name||''});
+   K.log('Received '+v.qty+' \u00D7 '+d.name+' (batch '+v.batch+')');K.save();if(after)after();K.toast('Stock added','ok');}});
+
 const APP_CONFIG={
+ cloudSeed(K){return {};},
+ cloudTagline:'Dispensing, stock by batch and expiry, alerts before medicines expire, and sales history. Saved online and on your device, so the counter keeps working without internet.',
  id:'pharmacy',version:1,name:'Healthway Pharmacy',product:'Pharmacy Manager',sender:'HEALTHWAY',phone:'0302 000 333',
  ink:'#14472f',accent:'#d94a4a',accentInk:'#ffffff',smsBalance:388,
  tagline:'Dispensing, batch expiry tracking and stock alerts \u2014 on the pharmacy\u2019s own computer.',
@@ -815,28 +845,33 @@ const APP_CONFIG={
 
  views:{
   dispense(el){
+   syncAll();
    K.till(el,{items:'drugs',sales:'sales',prefix:'D-',noun:'medicines',saleNoun:'dispensing',methods:['Cash','Mobile Money','Card'],
-    catOf:d=>d.form,info:d=>({sub:d.rx==='Prescription'?'Prescription only':'Over the counter'}),
-    block:d=>diffDays(d.expiry,today())<0?'Expired \u2014 cannot be sold':(diffDays(d.expiry,today())<=30?'Expires '+fmtDate(d.expiry):null),
+    catOf:d=>d.form,info:d=>({sub:(d.rx==='Prescription'?'Prescription only':'Over the counter')+(d.stock>0&&diffDays(d.expiry,today())<=30?' \u00B7 expires '+fmtDate(d.expiry):'')}),
+    block:d=>d.stock>0&&diffDays(d.expiry,today())<0?'Expired \u2014 cannot be sold':null,
     fields:[{k:'patient',l:'Patient name (optional)'},{k:'rx',l:'Prescription number',ph:'Needed for prescription-only medicines'},{k:'phone',l:'SMS receipt to (optional)',t:'tel',ph:'0240000000'}],
     validate:(cart,v)=>{const need=cart.map(l=>get('drugs',l.id)).filter(d=>d&&d.rx==='Prescription');return need.length&&!v.rx?'Prescription number needed for '+need[0].name:null;},
-    onSale:s=>{if(s.phone)K.sms(s.phone,K.S.settings.org+': Thank you. Receipt '+s.ref+', total '+money(s.total)+'. Get well soon.','Receipt',s.patient);},
+    onSale:s=>{s.items.forEach(i=>{const d=get('drugs',i.id);if(d){takeFEFO(d,i.qty);syncDrug(d);}});K.save();if(s.phone)K.sms(s.phone,K.S.settings.org+': Thank you. Receipt '+s.ref+', total '+money(s.total)+'. Get well soon.','Receipt',s.patient);},
     receipt});
   },
   stock(el){
+   syncAll();
    K.crud(el,{table:'drugs',noun:'medicine',addLabel:'Add medicine',search:['name','form','batch','supplier'],searchPh:'Search medicines\u2026',sort:(a,b)=>a.name.localeCompare(b.name),
     chips:[{l:'All'},{l:'Low stock',fn:d=>d.stock<=d.reorder},{l:'Expiring in 90 days',fn:d=>{const n=diffDays(d.expiry,today());return n>=0&&n<=90;}},{l:'Expired',fn:d=>diffDays(d.expiry,today())<0}],
     cols:[{l:'Medicine',f:d=>'<b>'+esc(d.name)+'</b><span class="sub2">'+esc(d.form)+' \u00B7 '+(d.rx==='Prescription'?'Prescription only':'Over the counter')+'</span>'},{l:'Batch and expiry',f:d=>esc(d.batch)+'<span class="sub2">'+badge(expOf(d).t,expOf(d).tone)+'</span>'},{l:'Price',cls:'num',f:d=>money(d.price)},{l:'Stock',f:stockBadge},{l:'Supplier',k:'supplier'}],
     fields:[{k:'name',l:'Medicine name and strength',req:1,w:'full'},{k:'form',l:'Form',t:'select',opts:['Tablet','Capsule','Syrup','Injection','Gel','Inhaler','Sachet','Solution','Dressing','Effervescent'],req:1},{k:'rx',l:'Sold as',t:'select',opts:['OTC','Prescription'],blank:false},
-     {k:'price',l:'Selling price (GH\u20B5)',t:'number',step:'0.01',req:1},{k:'stock',l:'Stock on hand',t:'number',req:1},{k:'reorder',l:'Reorder level',t:'number',req:1},{k:'batch',l:'Batch number',req:1},{k:'expiry',l:'Expiry date',t:'date',req:1},
-     {k:'supplier',l:'Supplier',t:'select',opts:()=>T('suppliers').map(s=>s.name)}],defaults:()=>({rx:'OTC',stock:0,reorder:10})});
+     {k:'price',l:'Selling price (GH\u20B5)',t:'number',step:'0.01',req:1},{k:'reorder',l:'Reorder level',t:'number',req:1},{k:'stock',l:'Opening stock',t:'number',req:1,hint:'New medicines only. Later deliveries: Receive stock.'},{k:'batch',l:'Opening batch number',req:1},{k:'expiry',l:'Opening batch expiry',t:'date',req:1},
+     {k:'supplier',l:'Supplier',t:'select',opts:()=>T('suppliers').map(s=>s.name)}],defaults:()=>({rx:'OTC',stock:0,reorder:10}),
+    before:(v,row)=>{if(row){v.stock=row.stock;v.batch=row.batch;v.expiry=row.expiry;v.batches=batchesOf(row);}else{v.stock=Math.max(0,Number(v.stock)||0);v.batches=[{batch:v.batch,expiry:v.expiry,qty:v.stock}];}return v;},
+    after:row=>{syncDrug(row);K.save();},
+    actions:[{a:'rcv',l:'Receive stock',fn:(d,paint)=>receiveStock(d,paint)},{a:'bt',l:'Batches',fn:d=>K.modal({title:'Batches \u2014 '+d.name,body:K.table([{l:'Batch',k:'batch'},{l:'Expiry',f:b=>badge(fmtDate(b.expiry),b.expiry<today()?'bad':diffDays(b.expiry,today())<=90?'warn':'ok')},{l:'Units',cls:'num',k:'qty'}],batchesOf(d).filter(b=>b.qty>0).slice().sort((a,b)=>a.expiry.localeCompare(b.expiry)),{empty:'No stock'}),buttons:[{l:'Close',cls:'pri'}]})}]});
   },
   alerts(el){
    const draw=()=>{
     const ds=T('drugs');
-    const exp=ds.filter(d=>diffDays(d.expiry,today())<0&&d.stock>0),soon=ds.filter(d=>{const n=diffDays(d.expiry,today());return n>=0&&n<=90;}).sort((a,b)=>a.expiry.localeCompare(b.expiry)),low=ds.filter(d=>d.stock<=d.reorder&&diffDays(d.expiry,today())>=0);
+    syncAll();const exp=ds.filter(d=>expiredQty(d)>0),soon=ds.filter(d=>{const n=diffDays(d.expiry,today());return n>=0&&n<=90;}).sort((a,b)=>a.expiry.localeCompare(b.expiry)),low=ds.filter(d=>d.stock<=d.reorder);
     el.innerHTML='<div class="stack"><div class="card"><div class="card-h"><span>Expired stock still on the shelf</span>'+badge(exp.length+' item'+(exp.length===1?'':'s'),exp.length?'bad':'ok')+'</div>'+
-     K.table([{l:'Medicine',f:d=>'<b>'+esc(d.name)+'</b><span class="sub2">Batch '+esc(d.batch)+'</span>'},{l:'Expired on',f:d=>fmtDate(d.expiry)},{l:'Units',cls:'num',k:'stock'},{l:'Value',cls:'num',f:d=>money(d.stock*d.price)},{l:'',cls:'acts',f:d=>'<button class="btn sm bad" data-act="wo" data-id="'+d.id+'">Write off</button>'}],exp,{empty:'No expired stock',emptySub:'Everything on the shelf is in date.'})+'</div>'+
+     K.table([{l:'Medicine',f:d=>'<b>'+esc(d.name)+'</b>'},{l:'Expired batches',f:d=>esc(batchesOf(d).filter(b=>b.qty>0&&b.expiry<today()).map(b=>b.batch+' ('+fmtDate(b.expiry)+')').join(', '))},{l:'Units',cls:'num',f:d=>expiredQty(d)},{l:'Value',cls:'num',f:d=>money(expiredQty(d)*d.price)},{l:'',cls:'acts',f:d=>'<button class="btn sm bad" data-act="wo" data-id="'+d.id+'">Write off</button>'}],exp,{empty:'No expired stock',emptySub:'Everything on the shelf is in date.'})+'</div>'+
      '<div class="card"><div class="card-h"><span>Expiring within 90 days</span>'+badge(soon.length+' items',soon.length?'warn':'ok')+'</div>'+
      K.table([{l:'Medicine',f:d=>'<b>'+esc(d.name)+'</b><span class="sub2">Batch '+esc(d.batch)+'</span>'},{l:'Expiry',f:d=>badge(expOf(d).t,expOf(d).tone)},{l:'Units',cls:'num',k:'stock'}],soon,{empty:'Nothing expiring soon'})+'</div>'+
      '<div class="card"><div class="card-h"><span>Low stock \u2014 to reorder</span><button class="btn sm" data-act="print">Print reorder list</button></div>'+
@@ -844,7 +879,7 @@ const APP_CONFIG={
     el._low=low;
    };
    draw();
-   K.bind(el,{wo:id=>{const d=get('drugs',id);K.confirm('Write off '+d.stock+' unit(s) of '+d.name+'? Stock will be set to zero.','Write off',()=>{K.log('Wrote off '+d.stock+' \u00D7 '+d.name+' (expired)');d.stock=0;K.save();draw();K.toast('Written off','ok');},'bad');},
+   K.bind(el,{wo:id=>{const d=get('drugs',id);const n=expiredQty(d);K.confirm('Write off '+n+' expired unit(s) of '+d.name+'? Stock that is still in date is not affected.','Write off',()=>{batchesOf(d).forEach(b=>{if(b.expiry<today()&&b.qty>0){add('writeoffs',{date:today(),drugId:d.id,name:d.name,batch:b.batch,expiry:b.expiry,qty:b.qty,value:b.qty*d.price,by:(K.user()||{}).name||''});b.qty=0;}});syncDrug(d);K.log('Wrote off '+n+' \u00D7 '+d.name+' (expired)');K.save();draw();K.toast('Written off','ok');},'bad');},
     print:()=>K.printDoc('Reorder list','<table><thead><tr><th>Medicine</th><th>Supplier</th><th class="n">Left</th><th class="n">Reorder level</th></tr></thead><tbody>'+el._low.map(d=>'<tr><td>'+esc(d.name)+'</td><td>'+esc(d.supplier)+'</td><td class="n">'+d.stock+'</td><td class="n">'+d.reorder+'</td></tr>').join('')+'</tbody></table>')});
   },
   sales(el){
@@ -864,9 +899,9 @@ const APP_CONFIG={
  },
 
  dashboard(K){
-  const S=T('sales'),t=today(),ds=T('drugs');
+  syncAll();const S=T('sales'),t=today(),ds=T('drugs');
   const tod=S.filter(s=>s.date===t);
-  const expired=ds.filter(d=>diffDays(d.expiry,t)<0&&d.stock>0),soon=ds.filter(d=>{const n=diffDays(d.expiry,t);return n>=0&&n<=90;}).sort((a,b)=>a.expiry.localeCompare(b.expiry)),low=ds.filter(d=>d.stock<=d.reorder);
+  const expired=ds.filter(d=>expiredQty(d)>0),soon=ds.filter(d=>{const n=diffDays(d.expiry,t);return n>=0&&n<=90;}).sort((a,b)=>a.expiry.localeCompare(b.expiry)),low=ds.filter(d=>d.stock<=d.reorder);
   return{
    kpis:[{l:'Sales today',v:money(sum(tod,s=>s.total)),s:tod.length+' transactions',tone:'ok'},{l:'Expired on the shelf',v:expired.length,s:'to write off',tone:expired.length?'bad':'ok'},{l:'Expiring in 90 days',v:soon.length,s:'sell or return first',tone:'warn'},{l:'Low stock',v:low.length,s:'to reorder',tone:'warn'}],
    chart:{title:'Sales \u2014 last 7 days (GH\u20B5)',unit:'money',data:K.lastDays(7,d=>sum(S.filter(s=>s.date===d),s=>s.total))},
