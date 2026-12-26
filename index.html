@@ -349,12 +349,12 @@ const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const fmtDate=s=>{if(!s)return '\u2014';const d=parse(s);return d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear();};
 const fmtDay=s=>{const d=parse(s);return DOW[d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()];};
 const nowTime=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes());};
-const money=n=>'GH\u20B5'+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const LOC=()=>window.NT_LOC||{s:'GH\u20B5',d:2}; const CURS=()=>LOC().s.trim(); const money=n=>{const c=LOC();return c.s+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:c.d,maximumFractionDigits:c.d});};
 const sum=(a,f)=>a.reduce((s,x)=>s+(f?f(x):x),0);
 const firstName=n=>{n=String(n||'').replace(/^((mr|mrs|ms|dr|pharm|rev|pastor|elder|nurse|madam|hon|prof|deaconess|deacon)\.?\s+)+/i,'');return n.split(/\s+/)[0]||'';};
 const initials=n=>String(n||'?').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
 const hex2rgba=(h,a)=>{const n=parseInt(h.slice(1),16);return 'rgba('+(n>>16)+','+((n>>8)&255)+','+(n&255)+','+a+')';};
-Object.assign(K,{firstName,esc,pad,today,addDays,diffDays,fmtDate,fmtDay,nowTime,money,sum,initials,dstr,parse});
+Object.assign(K,{firstName,esc,pad,today,addDays,diffDays,fmtDate,fmtDay,nowTime,money,sum,initials,dstr,parse,cur:CURS});
 K.rng=seed=>{let s=(seed>>>0)||1;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};};
 K.pick=(r,arr)=>arr[Math.floor(r()*arr.length)];
 
@@ -842,7 +842,7 @@ const syncAll=()=>{let ch=false;T('drugs').forEach(d=>{if(syncDrug(d))ch=true;})
 const takeFEFO=(d,qty)=>{batchesOf(d).filter(b=>b.qty>0&&b.expiry>=today()).sort((a,b)=>a.expiry.localeCompare(b.expiry)).forEach(b=>{const n=Math.min(b.qty,qty);b.qty-=n;qty-=n;});};
 const receiveStock=(d,after)=>K.formModal({title:'Receive stock \u2014 '+d.name,saveLabel:'Add to stock',
   fields:[{k:'qty',l:'Quantity received',t:'number',min:1,req:1},{k:'batch',l:'Batch number',req:1},{k:'expiry',l:'Expiry date',t:'date',req:1},
-   {k:'cost',l:'Cost price per unit (GH\u20B5)',t:'number',step:'0.01'},{k:'supplier',l:'Supplier',t:'select',opts:()=>T('suppliers').map(s=>s.name),def:d.supplier}],
+   {k:'cost',l:'Cost price per unit ('+K.cur()+')',t:'number',step:'0.01'},{k:'supplier',l:'Supplier',t:'select',opts:()=>T('suppliers').map(s=>s.name),def:d.supplier}],
   onSave:v=>{if(!(v.qty>0)){K.toast('Enter the quantity','bad');return false;}if(v.expiry<=today()){K.toast('That batch has already expired','bad');return false;}
    const ex=batchesOf(d).find(b=>b.batch===v.batch&&b.expiry===v.expiry);if(ex)ex.qty+=v.qty;else d.batches.push({batch:v.batch,expiry:v.expiry,qty:v.qty});
    if(v.supplier)d.supplier=v.supplier;syncDrug(d);
@@ -948,7 +948,7 @@ const APP_CONFIG={
     chips:[{l:'All'},{l:'Low stock',fn:d=>d.stock<=d.reorder},{l:'Expiring in 90 days',fn:d=>{const n=diffDays(d.expiry,today());return n>=0&&n<=90;}},{l:'Expired',fn:d=>diffDays(d.expiry,today())<0}],
     cols:[{l:'Medicine',f:d=>'<b>'+esc(d.name)+'</b><span class="sub2">'+esc(d.form)+' \u00B7 '+(d.rx==='Prescription'?'Prescription only':'Over the counter')+'</span>'},{l:'Batch and expiry',f:d=>esc(d.batch)+'<span class="sub2">'+badge(expOf(d).t,expOf(d).tone)+'</span>'},{l:'Price',cls:'num',f:d=>money(d.price)},{l:'Stock',f:stockBadge},{l:'Supplier',k:'supplier'}],
     fields:[{k:'name',l:'Medicine name and strength',req:1,w:'full'},{k:'form',l:'Form',t:'select',opts:['Tablet','Capsule','Syrup','Injection','Gel','Inhaler','Sachet','Solution','Dressing','Effervescent'],req:1},{k:'rx',l:'Sold as',t:'select',opts:['OTC','Prescription'],blank:false},
-     {k:'price',l:'Selling price (GH\u20B5)',t:'number',step:'0.01',req:1},{k:'reorder',l:'Reorder level',t:'number',req:1},{k:'stock',l:'Opening stock',t:'number',req:1,hint:'New medicines only. Later deliveries: Receive stock.'},{k:'batch',l:'Opening batch number',req:1},{k:'expiry',l:'Opening batch expiry',t:'date',req:1},
+     {k:'price',l:'Selling price ('+K.cur()+')',t:'number',step:'0.01',req:1},{k:'reorder',l:'Reorder level',t:'number',req:1},{k:'stock',l:'Opening stock',t:'number',req:1,hint:'New medicines only. Later deliveries: Receive stock.'},{k:'batch',l:'Opening batch number',req:1},{k:'expiry',l:'Opening batch expiry',t:'date',req:1},
      {k:'supplier',l:'Supplier',t:'select',opts:()=>T('suppliers').map(s=>s.name)}],defaults:()=>({rx:'OTC',stock:0,reorder:10}),
     before:(v,row)=>{if(row){v.stock=row.stock;v.batch=row.batch;v.expiry=row.expiry;v.batches=batchesOf(row);}else{v.stock=Math.max(0,Number(v.stock)||0);v.batches=[{batch:v.batch,expiry:v.expiry,qty:v.stock}];}return v;},
     after:row=>{syncDrug(row);K.save();},
@@ -992,7 +992,7 @@ const APP_CONFIG={
   const expired=ds.filter(d=>expiredQty(d)>0),soon=ds.filter(d=>{const n=diffDays(d.expiry,t);return n>=0&&n<=90;}).sort((a,b)=>a.expiry.localeCompare(b.expiry)),low=ds.filter(d=>d.stock<=d.reorder);
   return{
    kpis:[{l:'Sales today',v:money(sum(tod,s=>s.total)),s:tod.length+' transactions',tone:'ok'},{l:'Expired on the shelf',v:expired.length,s:'to write off',tone:expired.length?'bad':'ok'},{l:'Expiring in 90 days',v:soon.length,s:'sell or return first',tone:'warn'},{l:'Low stock',v:low.length,s:'to reorder',tone:'warn'}],
-   chart:{title:'Sales \u2014 last 7 days (GH\u20B5)',unit:'money',data:K.lastDays(7,d=>sum(S.filter(s=>s.date===d),s=>s.total))},
+   chart:{title:'Sales \u2014 last 7 days ('+K.cur()+')',unit:'money',data:K.lastDays(7,d=>sum(S.filter(s=>s.date===d),s=>s.total))},
    lists:[{title:'Expiring soonest',items:soon.slice(0,5).map(d=>({t:d.name,s:'Batch '+d.batch,r:expOf(d).n+' days'})),empty:'Nothing expiring soon.'}]
   };
  },
