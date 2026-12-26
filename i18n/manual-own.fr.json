@@ -1,0 +1,32 @@
+{
+"setup": {"t": "Configurer votre pharmacie (dans cet ordre)", "jump": "Mise en route", "body": [["ol", [
+ "Vérifiez votre nom, votre téléphone et votre adresse, et ajoutez votre logo, dans Réglages. {go:settings|Ouvrir les Réglages}",
+ "Ajoutez vos fournisseurs. {go:suppliers}",
+ "Ouvrez <b>Stock</b> → <b>Ajouter un médicament</b> pour chaque article : nom et dosage, forme, mode de vente, prix de vente et seuil de réapprovisionnement. Cochez <b>sur ordonnance</b> si nécessaire. Saisissez le stock de départ avec son numéro de lot et sa date de péremption. {go:stock}",
+ "Créez un identifiant pour chaque préparateur. {go:settings|Ouvrir les Réglages}",
+ "Choisissez si les clients reçoivent un reçu par SMS (Ghana uniquement). {go:settings|Ouvrir les Réglages}"]]]},
+"screens": {"t": "Ce que fait chaque écran", "jump": "Écrans", "body": [["screens", [
+ ["dashboard", "Vue d’ensemble", "Ventes du jour et de la semaine, et ce qui demande votre attention : produits périmés, bientôt périmés et stock faible."],
+ ["dispense", "Délivrer", "Le comptoir : trouver les médicaments, vendre, imprimer ou envoyer le reçu."],
+ ["stock", "Stock", "Chaque médicament avec ses lots, dates de péremption et quantités. Réceptionnez les livraisons ici."],
+ ["alerts", "Alertes de péremption et de stock", "Lots périmés à mettre au rebut, lots qui expirent dans les 90 jours et médicaments à recommander."],
+ ["sales", "Historique des ventes", "Chaque vente et chaque reçu, pour n’importe quel jour ou période."],
+ ["customers", "Clients", "Les clients réguliers et leur date de prochain renouvellement."],
+ ["suppliers", "Fournisseurs", "Qui fournit quoi, avec leurs numéros de téléphone."],
+ ["sms", "Messages", "Rappels de renouvellement et messages aux clients."],
+ ["settings", "Réglages", "Informations, logo, identifiants du personnel, SMS et nom d’expéditeur, votre formule."]]]]},
+"dispense": {"t": "Délivrance au comptoir", "jump": "Délivrance au comptoir", "body": [["ol", [
+ "Ouvrez <b>Délivrer</b> et tapez une partie du nom du médicament. Touchez-le et indiquez la quantité. {go:dispense}",
+ "Le lot le plus ancien part en premier : le stock ne reste jamais jusqu’à expirer. Les lots périmés ne sont jamais vendus.",
+ "Pour un médicament sur ordonnance, saisissez le <b>Numéro d’ordonnance</b> ; la vente ne peut pas se faire sans lui.",
+ "Ajoutez le nom du patient si vous voulez, et son téléphone pour lui envoyer le reçu par SMS (Ghana).",
+ "Encaissez et imprimez le reçu."]]]},
+"stock": {"t": "Réceptionner le stock et surveiller les péremptions", "jump": "Stock et péremptions", "body": [["ol", [
+ "Nouvelle livraison : <b>Stock</b> → touchez le médicament → <b>Réceptionner du stock</b> : numéro de lot, date de péremption, quantité et fournisseur. {go:stock}",
+ "Consultez <b>Alertes de péremption et de stock</b> chaque semaine. {go:alerts}",
+ "Lots périmés : retirez-les du rayon et touchez <b>Mettre au rebut</b> pour que le stock reste juste.",
+ "Stock faible : touchez <b>Imprimer la liste à recommander</b> et envoyez-la à votre fournisseur."]]]},
+"refills": {"t": "Rappels de renouvellement", "jump": "Rappels de renouvellement", "body": [["ol", [
+ "Pour les clients sous traitement régulier (tension, diabète…), ajoutez-les dans <b>Clients</b> avec leur <b>Date du prochain renouvellement</b>. {go:customers}",
+ "Chaque semaine, ouvrez <b>Messages</b>, choisissez <b>Clients à renouveler dans les 7 jours</b>, touchez le message <b>Rappel de renouvellement</b> et envoyez. {go:sms|Ouvrir Messages}"]]]}
+}
