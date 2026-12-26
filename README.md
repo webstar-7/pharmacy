@@ -1,7 +1,7 @@
 # NYANSATEK Pharmacy
 
 Dispensing, stock by batch and expiry (first-expiry-first-out), expiry and low-stock alerts, write-offs, prescriptions, sales history, customers and suppliers.
-Served at https://pharmacy.nyansatek.systems/ and sold through https://nyansatek.systems/product-pharmacy.html (GH₵500/month, GH₵5,000/year).
+Served at https://pharmacy.nyansatek.systems/ and sold through https://nyansatek.systems/product-pharmacy.html (GH₵199/month, GH₵1,990/year).
 
 - **Live edition** (default): owners sign in with their email, staff with a username the owner creates in Settings › Users.
   Roles: Superintendent and Dispenser. Data lives in the shared business-apps backend in the nyansatek-misc Supabase project
